@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Чатик</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #0f1419;
+            color: #e6edf3;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Хедер */
+        .chat-header {
+            background: #161b22;
+            border-bottom: 1px solid #30363d;
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(10px);
+            position: relative;
+            z-index: 100;
+        }
+
+        .chat-header h2 {
+            color: #f0f6fc;
+            font-size: 1.3rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            color: #8b949e;
+            font-size: 0.9rem;
+        }
+
+        .logout-btn {
+            background: #238636;
+            color: white;
+            border: 1px solid #2ea043;
+            padding: 6px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+        }
+
+        .logout-btn:hover {
+            background: #2ea043;
+            transform: translateY(-1px);
+        }
+
+        /* Основной контейнер */
+        .chat-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            background: #0d1117;
+        }
+
+        /* Боковая панель */
+        .sidebar {
+            width: 280px;
+            background: #161b22;
+            border-right: 1px solid #30363d;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .online-section h3 {
+            color: #f0f6fc;
+            font-size: 0.95rem;
+            margin-bottom: 1rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .user-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .user-item {
+            padding: 0.7rem 1rem;
+            background: #21262d;
+            color: #e6edf3;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            border: 1px solid #30363d;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .user-item::before {
+            content: "●";
+            color: #3fb950;
+            font-size: 0.8rem;
+        }
+
+        .user-item.self::before {
+            color: #1f6feb;
+        }
+
+        .user-item:hover {
+            background: #30363d;
+            border-color: #484f58;
+        }
+
+        /* Основная область чата */
+        .main-chat {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #0d1117;
+        }
+
+        /* Область сообщений */
+        .messages {
+            flex: 1;
+            padding: 1.5rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            background: #0d1117;
+        }
+
+        /* Стили сообщений */
+        .message {
+            max-width: 65%;
+            padding: 0.9rem 1.2rem;
+            border-radius: 12px;
+            position: relative;
+            line-height: 1.4;
+            border: 1px solid;
+            animation: messageSlide 0.3s ease-out;
+            font-size: 0.95rem;
+        }
+
+        @keyframes messageSlide {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Мои сообщения - справа */
+        .own-message {
+            align-self: flex-end;
+            background: #0c2d6b;
+            border-color: #1f6feb;
+            color: #f0f6fc;
+            margin-left: auto;
+        }
+
+        .own-message .message-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.3rem;
+            font-size: 0.8rem;
+        }
+
+        .own-message .message-sender {
+            color: #7ee787;
+            font-weight: 500;
+        }
+
+        .own-message .message-time {
+            color: #8b949e;
+            font-size: 0.75rem;
+        }
+
+        /* Сообщения собеседника - слева */
+        .other-message {
+            align-self: flex-start;
+            background: #21262d;
+            border-color: #30363d;
+            color: #e6edf3;
+            margin-right: auto;
+        }
+
+        .other-message .message-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.3rem;
+            font-size: 0.8rem;
+        }
+
+        .other-message .message-sender {
+            color: #ff7b72;
+            font-weight: 500;
+        }
+
+        .other-message .message-time {
+            color: #8b949e;
+            font-size: 0.75rem;
+        }
+
+        /* Область ввода */
+        .input-area {
+            padding: 1.2rem 1.5rem;
+            background: #161b22;
+            border-top: 1px solid #30363d;
+            display: flex;
+            gap: 0.8rem;
+            align-items: center;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 0.9rem 1.2rem;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            background: #0d1117;
+            color: #e6edf3;
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .message-input:focus {
+            border-color: #1f6feb;
+            background: #0d1117;
+        }
+
+        .message-input::placeholder {
+            color: #484f58;
+        }
+
+        .send-btn {
+            padding: 0.9rem 1.5rem;
+            background: #238636;
+            color: white;
+            border: 1px solid #2ea043;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .send-btn:hover {
+            background: #2ea043;
+            transform: translateY(-1px);
+        }
+
+        .send-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Индикатор загрузки */
+        .typing-indicator {
+            padding: 0.5rem 1.5rem;
+            color: #7ee787;
+            font-size: 0.85rem;
+            min-height: 1.5rem;
+            font-style: italic;
+        }
+
+        /* Плавный скроллбар */
+        .messages::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .messages::-webkit-scrollbar-track {
+            background: #161b22;
+            border-radius: 4px;
+        }
+
+        .messages::-webkit-scrollbar-thumb {
+            background: #30363d;
+            border-radius: 4px;
+        }
+
+        .messages::-webkit-scrollbar-thumb:hover {
+            background: #484f58;
+        }
+
+        /* Анимация появления новых сообщений */
+        .message.new-message {
+            animation: highlightMessage 1.5s ease;
+        }
+
+        @keyframes highlightMessage {
+            0% {
+                background-color: rgba(31, 111, 235, 0.1);
+            }
+            100% {
+                background-color: transparent;
+            }
+        }
+
+        /* Адаптивность */
+        @media (max-width: 768px) {
+            .chat-container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                max-height: 120px;
+                padding: 1rem;
+            }
+            
+            .message {
+                max-width: 85%;
+            }
+            
+            .chat-header {
+                padding: 0.8rem 1rem;
+            }
+            
+            .input-area {
+                padding: 1rem;
+            }
+        }
+
+        /* Скрываем видимое обновление */
+        .messages-updating {
+            opacity: 0.99;
+        }
+    </style>
+</head>
+<body>
+    <!-- Хедер -->
+    <div class="chat-header">
+        <h2>Чатик</h2>
+        <div class="user-info">
+            <span>Вы: <strong>{{ user.username }}</strong></span>
+            <button class="logout-btn" onclick="logout()">Выйти</button>
+        </div>
+    </div>
+    
+    <!-- Основной контейнер -->
+    <div class="chat-container">
+        <!-- Боковая панель -->
+        <div class="sidebar">
+            <div class="online-section">
+                <h3>Участники</h3>
+                <div class="user-list" id="onlineUsersList">
+                    <div class="user-item self">{{ user.username }}</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Основная область чата -->
+        <div class="main-chat">
+            <!-- Сообщения -->
+            <div class="messages" id="messages">
+                {% for message in messages %}
+                <div class="message {% if message.user.username == user.username %}own-message{% else %}other-message{% endif %}">
+                    <div class="message-header">
+                        <span class="message-sender">{{ message.user.username }}</span>
+                        <span class="message-time">{{ message.created_at.strftime('%H:%M') }}</span>
+                    </div>
+                    <div class="message-content">{{ message.content }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <!-- Индикатор набора -->
+            <div class="typing-indicator" id="typingIndicator"></div>
+            
+            <!-- Поле ввода -->
+            <div class="input-area">
+                <input type="text" class="message-input" id="messageInput" 
+                       placeholder="Введите сообщение..." maxlength="1000">
+                <button class="send-btn" onclick="sendMessage()">
+                    Отправить
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const username = "{{ user.username }}";
+        let refreshInterval;
+        let lastMessageId = {{ messages[-1].id if messages else 0 }};
+        let isUpdating = false;
+
+        // Плавная загрузка сообщений
+        async function loadMessages() {
+            if (isUpdating) return;
+            isUpdating = true;
+            
+            try {
+                const response = await fetch('/api/messages');
+                const messages = await response.json();
+                
+                const messagesContainer = document.getElementById('messages');
+                const currentScroll = messagesContainer.scrollTop;
+                const isScrolledToBottom = messagesContainer.scrollHeight - messagesContainer.clientHeight <= currentScroll + 50;
+                
+                // Добавляем только новые сообщения
+                const newMessages = messages.filter(msg => msg.id > lastMessageId);
+                
+                if (newMessages.length > 0) {
+                    // Временно уменьшаем opacity для плавности
+                    messagesContainer.classList.add('messages-updating');
+                    
+                    newMessages.forEach(message => {
+                        addMessageToDOM(message);
+                        lastMessageId = Math.max(lastMessageId, message.id);
+                    });
+                    
+                    // Плавно возвращаем opacity
+                    setTimeout(() => {
+                        messagesContainer.classList.remove('messages-updating');
+                    }, 50);
+                    
+                    // Прокрутка вниз если были внизу
+                    if (isScrolledToBottom) {
+                        setTimeout(() => {
+                            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                        }, 100);
+                    }
+                }
+            } catch (error) {
+                console.error('Ошибка загрузки сообщений:', error);
+            } finally {
+                isUpdating = false;
+            }
+        }
+
+        // Добавление сообщения в DOM
+        function addMessageToDOM(message) {
+            const messages = document.getElementById('messages');
+            const msgDiv = document.createElement('div');
+            const isOwnMessage = message.username === username;
+            
+            msgDiv.className = `message ${isOwnMessage ? 'own-message' : 'other-message'} new-message`;
+            
+            const time = new Date(message.created_at).toLocaleTimeString('ru-RU', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+            
+            msgDiv.innerHTML = `
+                <div class="message-header">
+                    <span class="message-sender">${message.username}</span>
+                    <span class="message-time">${time}</span>
+                </div>
+                <div class="message-content">${message.content}</div>
+            `;
+            
+            messages.appendChild(msgDiv);
+            
+            // Убираем класс подсветки после анимации
+            setTimeout(() => {
+                msgDiv.classList.remove('new-message');
+            }, 1500);
+        }
+
+        // Отправка сообщения
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const content = input.value.trim();
+            
+            if (!content) return;
+            
+            try {
+                const response = await fetch('/api/messages', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify({
+                        content: content
+                    })
+                });
+                
+                if (response.ok) {
+                    input.value = '';
+                    // Плавное обновление после отправки
+                    setTimeout(loadMessages, 300);
+                }
+            } catch (error) {
+                console.error('Ошибка отправки:', error);
+            }
+        }
+
+        // Обновление онлайн пользователей
+        async function updateOnlineUsers() {
+            try {
+                const response = await fetch('/online-users');
+                const data = await response.json();
+                
+                const onlineList = document.getElementById('onlineUsersList');
+                const users = data.online_users.filter(user => user !== username);
+                
+                onlineList.innerHTML = `
+                    <div class="user-item self">${username}</div>
+                    ${users.map(user => `<div class="user-item">${user}</div>`).join('')}
+                `;
+            } catch (error) {
+                // Тихая ошибка - не прерываем работу
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('username');
+            window.location.href = '/';
+        }
+
+        // Плавное автообновление
+        function startAutoRefresh() {
+            refreshInterval = setInterval(() => {
+                loadMessages();
+                updateOnlineUsers();
+            }, 1500); // Увеличил интервал для плавности
+        }
+
+        // Инициализация при загрузке страницы
+        document.addEventListener('DOMContentLoaded', function() {
+            // Начальная загрузка
+            loadMessages();
+            updateOnlineUsers();
+            
+            // Плавный старт автообновления
+            setTimeout(startAutoRefresh, 1000);
+            
+            // Обработчики
+            const messageInput = document.getElementById('messageInput');
+            messageInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') sendMessage();
+            });
+            
+            // Фокус на поле ввода
+            messageInput.focus();
+            
+            // Прокрутка вниз при загрузке
+            setTimeout(() => {
+                const messagesContainer = document.getElementById('messages');
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }, 500);
+        });
+
+        // Плавная остановка при закрытии
+        window.addEventListener('beforeunload', function() {
+            if (refreshInterval) {
+                clearInterval(refreshInterval);
+            }
+        });
+    </script>
+</body>
+</html>
